@@ -17,7 +17,7 @@ const START_LEVEL = 2
 const DOT_LEVEL = 6
 
 /** 교차로 중심에서 횡단보도 쪽으로 옮길 거리(도)와, 말풍선에서 그 자리에 맞출 부분 */
-const OFFSET = 0.00016
+const OFFSET = 0.000125
 const UNIT: Record<Leg, [north: number, east: number]> = {
   N: [1, 0],
   NE: [0.7, 0.7],
@@ -122,10 +122,15 @@ export function CrossingMap({ items, selected, onSelect, now, me }: Props) {
   // 고른 교차로의 횡단보도마다 남은 초를 띄움
   useEffect(() => {
     if (!map) return
-    const overlays = legsOf(selected).map((leg) => {
+    const legs = legsOf(selected)
+    const overlays = legs.map((leg) => {
       const [north, east] = UNIT[leg]
       const el = document.createElement('div')
       el.className = 'signal-bubble signal-bubble--leg'
+      // 지도를 멀리 봐도 겹치지 않게 픽셀로도 벌림. 북쪽과 북동쪽처럼 이웃하면 대각선 쪽을 더 밂
+      const crowded = leg.length === 2 && legs.some((other) => other.length === 1 && leg.includes(other))
+      const [x, y] = leg.length === 1 ? [14, 14] : crowded ? [42, 28] : [20, 14]
+      el.style.translate = `${Math.sign(east) * x}px ${-Math.sign(north) * y}px`
       const label = document.createElement('span')
       label.className = 'signal-bubble__no'
       label.textContent = LEG_NAMES[leg]
@@ -137,8 +142,8 @@ export function CrossingMap({ items, selected, onSelect, now, me }: Props) {
         map,
         position: new kakao.maps.LatLng(selected.lat + north * OFFSET, selected.lng + east * OFFSET * 1.26),
         content: el,
-        xAnchor: (1 - east) / 2,
-        yAnchor: (1 + north) / 2,
+        xAnchor: crowded ? (1 - Math.sign(east)) / 2 : (1 - east) / 2,
+        yAnchor: crowded ? 0.5 : (1 + north) / 2,
       })
     })
     if (centered.current !== selected.id) {
