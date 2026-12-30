@@ -1,164 +1,20 @@
-<!DOCTYPE html>
-<html>
-
-<head>
-    <meta charset="UTF-8">
-    <title>나상신호등주기</title>
-    <meta property="og:url" content="https://sinho.yoonjoonseo.site/">
-    <meta property="og:image" content="https://search.pstatic.net/sunny/?src=https%3A%2F%2Fi.namu.wiki%2Fi%2FWF8etd53f--Hpnk8Nl-ENRhUYznzc16f5vQh51t_4OIomwc2Cu8sJ0P3aJ-fjkPSVOiowFsUVwWxAbksoGOFSw.webp&type=a340">
-    <meta property="og:title" content="나루상가 신호등info">
-    
-    <meta property="og:description" content="나상 신호등 주기임ㅋ">
-</head>
-
-<body>
-    <p id="display"></p>
-    <p id="display1"></p>
-
-    <style>
-        .custom_zoomcontrol span {display:block;width:36px;height:40px;text-align:center;cursor:pointer;}     
-        .custom_zoomcontrol span img {width:15px;height:15px;padding:12px 0;border:none;}             
-        .custom_zoomcontrol span:first-child{border-bottom:1px solid #bfbfbf;}
-    </style>
-    <!-- 지도 확대, 축소 컨트롤 div 입니다 -->
-    <div class="custom_zoomcontrol radius_border"> 
-        <span onclick="zoomIn()"><img src="https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/ico_plus.png" alt="확대"></span>  
-        <span onclick="zoomOut()"><img src="https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/ico_minus.png" alt="축소"></span>
-    </div>
-    
-    <div id="map" style="width: 3000px; height: 2000px;position:relative;right:300px;"></div>
-    <button type="button" onclick="location.reload();">새로고침</button>
-
-    <script type="text/javascript"
-        src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=7ef40657408ed36391ff4a883ea362d8"></script>
-    <script type="text/javascript">
-
-        // ---------- 신호 데이터 ----------
-        // cycle: 한 주기(초), offset: 0시 기준으로 1번 신호가 처음 켜지는 시각(초)
-        // segments: [1번 초록, 대기, 2번 초록, 대기, ...] 순서의 구간 길이(초). 합은 cycle과 같아야 함
-        var BOX = 'font-size:30px;width:300px; height:50px;';
-        var GREEN = 'background-color:#00ff00;';
-
-        var junctions = [
-            {   // 나상 사거리
-                cycle: 170,
-                offset: 35,
-                segments: [23, 25, 27, 19, 27, 12, 27, 10],
-                signals: [
-                    { marker: [37.194630, 127.075030], info: [37.194730, 127.075300], label: '1번 남은시간: ',
-                      waitStyle: 'margin-right: 50px; ' + BOX, greenStyle: 'margin-right: 50px; ' + GREEN },
-                    { marker: [37.194910, 127.074654], info: [37.195010, 127.074450], label: '2번 남은시간: ' },
-                    { marker: [37.194640, 127.074644], info: [37.194730, 127.074450], label: '3번 남은시간:' },
-                    { marker: [37.194910, 127.074964], info: [37.195010, 127.075300], label: '4번 남은시간:' }
-                ]
-            },
-            {   // 자라뫼 근처
-                cycle: 170,
-                offset: 154,
-                segments: [25, 11, 25, 13, 19, 77],
-                signals: [
-                    { marker: [37.192668, 127.080435], info: [37.192758, 127.080445], label: '1번 남은시간: ' },
-                    { marker: [37.192336, 127.080356], info: [37.192166, 127.080356], label: '2번 남은시간: ' },
-                    { marker: [37.192431, 127.080236], info: [37.192531, 127.079886], label: '3번 남은시간:' }
-                ]
-            }
-        ];
-
-        // ---------- 신호 계산 ----------
-        // JS의 %는 음수를 그대로 돌려주므로 항상 0 이상이 되게 보정
-        function mod(n, m) {
-            return ((n % m) + m) % m;
-        }
-
-        // 접속한 기기의 시간대와 상관없이 한국 시간 기준 0시부터 지난 초
-        function secondsOfDayKST(ms) {
-            return mod(Math.floor(ms / 1000) + 9 * 3600, 86400);
-        }
-
-        // index번째 신호가 지금 초록불인지, 다음에 바뀔 때까지 몇 초 남았는지
-        function signalState(junction, index, total) {
-            var start = 0;
-            for (var i = 0; i < index * 2; i++) {
-                start += junction.segments[i];
-            }
-            var elapsed = mod(total - junction.offset - start, junction.cycle);
-            var green = junction.segments[index * 2];
-
-            if (elapsed < green) {
-                return { isGreen: true, remain: green - elapsed };
-            }
-            return { isGreen: false, remain: junction.cycle - elapsed };
-        }
-
-        function infoContent(signal, index, state) {
-            if (state.isGreen) {
-                return '<div style="' + (signal.greenStyle || BOX + GREEN) + '">' + (index + 1) + '번 바뀌었습니다.' + state.remain + '</div>';
-            }
-            return '<div style="' + (signal.waitStyle || BOX) + '">' + signal.label + state.remain + '</div>';
-        }
-
-        // ---------- 화면 ----------
-        var map;
-        var views = []; // 신호마다 인포윈도우를 하나만 만들고 내용만 바꿈
-        var lastTotal = -1;
-
-        function zoomIn() {
-            if (map) { map.setLevel(map.getLevel() - 1); }
-        }
-
-        function zoomOut() {
-            if (map) { map.setLevel(map.getLevel() + 1); }
-        }
-
-        function clock() {
-            var total = secondsOfDayKST(Date.now());
-            if (total === lastTotal) { return; } // 초가 바뀔 때만 다시 그림
-            lastTotal = total;
-
-            document.getElementById('display').textContent = Math.floor(total % 3600 / 60);
-            document.getElementById('display1').textContent = total % 60;
-
-            views.forEach(function (view) {
-                var state = signalState(view.junction, view.index, total);
-                view.infowindow.setContent(infoContent(view.signal, view.index, state));
-            });
-        }
-
-        function initMap() {
-            map = new kakao.maps.Map(document.getElementById('map'), {
-                center: new kakao.maps.LatLng(37.192848, 127.080515), // 지도의 중심좌표
-                level: 1 // 지도의 확대, 축소 정도
-            });
-            map.setZoomable(false);
-
-            var total = secondsOfDayKST(Date.now());
-            junctions.forEach(function (junction) {
-                junction.signals.forEach(function (signal, index) {
-                    new kakao.maps.Marker({
-                        map: map,
-                        position: new kakao.maps.LatLng(signal.marker[0], signal.marker[1]),
-                        title: '신호등 ' + (index + 1) + '번'
-                    });
-
-                    var infowindow = new kakao.maps.InfoWindow({
-                        position: new kakao.maps.LatLng(signal.info[0], signal.info[1]),
-                        content: infoContent(signal, index, signalState(junction, index, total))
-                    });
-                    infowindow.open(map);
-                    views.push({ junction: junction, signal: signal, index: index, infowindow: infowindow });
-                });
-            });
-        }
-
-        if (window.kakao && window.kakao.maps) {
-            initMap();
-        } else {
-            document.getElementById('map').style.paddingLeft = '310px'; // 지도 영역이 왼쪽으로 300px 밀려 있음
-            document.getElementById('map').textContent = '지도를 불러오지 못했습니다. 잠시 후 새로고침 해주세요.';
-        }
-        clock();
-        setInterval(clock, 100);
-    </script>
-</body>
-
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#8fd0ff" />
+    <title>나상 신호등</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="description" content="나루상가 사거리와 자라뫼 근처 신호등이 언제 바뀌는지 보여줍니다." />
+    <meta property="og:url" content="https://sinho.yoonjoonseo.site/" />
+    <meta property="og:title" content="나루상가 신호등info" />
+    <meta property="og:description" content="나상 신호등 주기임ㅋ" />
+    <meta property="og:image" content="https://search.pstatic.net/sunny/?src=https%3A%2F%2Fi.namu.wiki%2Fi%2FWF8etd53f--Hpnk8Nl-ENRhUYznzc16f5vQh51t_4OIomwc2Cu8sJ0P3aJ-fjkPSVOiowFsUVwWxAbksoGOFSw.webp&type=a340" />
+    <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=7ef40657408ed36391ff4a883ea362d8"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

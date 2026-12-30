@@ -1,0 +1,133 @@
+@import "tailwindcss";
+@import "shadcn/tailwind.css";
+
+@font-face {
+  font-family: "SUIT";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/suit-subset.woff2") format("woff2");
+}
+
+/* PC와 가로로 눕힌 폰: 왼쪽 패널 + 오른쪽 지도 */
+@custom-variant wide {
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    @slot;
+  }
+}
+/* 어두운 테마는 쓰지 않음 */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "SUIT", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-heading: var(--font-sans);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-go: var(--go);
+  --color-stop: var(--stop);
+  --color-sun: var(--sun);
+  --color-sky-top: var(--sky-top);
+  --color-sky-bottom: var(--sky-bottom);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #12402c;
+  --card: #ffffff;
+  --card-foreground: #12402c;
+  --primary: #12402c;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f3fb;
+  --secondary-foreground: #12402c;
+  --muted: #e8f3fb;
+  --muted-foreground: #4c6759;
+  --accent: #e8f3fb;
+  --accent-foreground: #12402c;
+  --destructive: #d92d1c;
+  --border: #d5e4ee;
+  --input: #d5e4ee;
+  --ring: #1673c9;
+  --radius: 0.625rem;
+
+  --go: #0b8440;
+  --stop: #d92d1c;
+  --sun: #ffb21a;
+  --sky-top: #8fd0ff;
+  --sky-bottom: #ffffff;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    word-break: keep-all;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* 카카오맵이 React 바깥에서 그리는 말풍선 */
+.signal-bubble {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-bottom: 9px;
+  padding: 5px 10px 6px;
+  border: 2px solid #fff;
+  border-radius: 12px;
+  background: var(--stop);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgb(18 64 44 / 0.35);
+}
+.signal-bubble strong {
+  min-width: 1.2em;
+  text-align: right;
+  font-size: 21px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.signal-bubble[data-state="go"] {
+  background: var(--go);
+  z-index: 1;
+}
+.signal-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  translate: -50% 0;
+  border: 7px solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+}
+.signal-bubble:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}

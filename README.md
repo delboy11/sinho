@@ -1,25 +1,21 @@
 # sinho
 
 나루상가 사거리와 자라뫼 근처 신호등이 언제 바뀌는지 카카오맵 위에 실시간으로 보여주는 페이지입니다.
-고3 때 만든 [delboy11/since](https://github.com/delboy11/since)(신호를 영어로 잘못 친 이름)를 화면은 그대로 두고 버그만 고친 버전입니다.
+https://sinho.yoonjoonseo.site
+
+고3 때 만든 [delboy11/since](https://github.com/delboy11/since)(신호를 영어로 잘못 친 이름)의 신호 계산을 그대로 가져와 버그를 고치고, 화면을 PC와 폰에 맞게 새로 만들었습니다.
 
 ## 원리
 
 두 교차로 모두 170초 주기로 반복됩니다. 0시부터 지난 시간을 주기로 나눈 나머지로 지금 어느 구간인지 찾습니다.
-주기와 구간 값은 `index.html`의 `junctions`에 있고, 교차로를 늘리려면 여기에 항목을 추가하면 됩니다.
+주기와 구간 값은 `src/lib/signals.ts`의 `junctions`에 있고, 교차로를 늘리려면 여기에 항목을 추가하면 됩니다.
 
 ## 실행
 
     npm install
-    npm start    # http://localhost:8080
-    npm test
+    npm run dev
+    npm test         # 하루 86,400초를 전부 확인
+    npm run build    # dist/ 생성
 
-지도를 띄우려면 `index.html`의 `appkey`에 카카오 JavaScript 키를 넣고, 카카오 개발자 콘솔에 사이트 주소를 등록해야 합니다.
-
-## 고친 것
-
-- 0.1초마다 인포윈도우를 7개씩 새로 만들던 메모리 누수
-- 0시 직후 남은 시간이 170초보다 크게 나오던 문제
-- 초록불이 1초 길게, "0"으로 표시되던 문제
-- 해외 시간대 기기에서 어긋나던 문제
-- 지도를 못 불러오면 시계까지 멈추던 문제
+React, Tailwind CSS, shadcn/ui로 만들었습니다. 카카오맵은 카카오 개발자 콘솔에 등록한 주소에서만 뜨고, 다른 주소에서는 안내 문구가 대신 나옵니다.
+화면 문구를 바꾸면 `npm run font`로 글꼴 파일을 다시 만들어야 합니다. `npm run build`에는 포함돼 있습니다.
