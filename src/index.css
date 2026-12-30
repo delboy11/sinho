@@ -37,10 +37,10 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-go: var(--go);
+  --color-go-deep: var(--go-deep);
   --color-stop: var(--stop);
-  --color-sun: var(--sun);
-  --color-sky-top: var(--sky-top);
-  --color-sky-bottom: var(--sky-bottom);
+  --color-stop-soft: var(--stop-soft);
+  --color-stop-ink: var(--stop-ink);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -49,29 +49,29 @@
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #12402c;
+  --background: #f4f6f8;
+  --foreground: #111820;
   --card: #ffffff;
-  --card-foreground: #12402c;
-  --primary: #12402c;
+  --card-foreground: #111820;
+  --primary: #111820;
   --primary-foreground: #ffffff;
-  --secondary: #e8f3fb;
-  --secondary-foreground: #12402c;
-  --muted: #e8f3fb;
-  --muted-foreground: #4c6759;
-  --accent: #e8f3fb;
-  --accent-foreground: #12402c;
-  --destructive: #d92d1c;
-  --border: #d5e4ee;
-  --input: #d5e4ee;
-  --ring: #1673c9;
+  --secondary: #e7ecf1;
+  --secondary-foreground: #111820;
+  --muted: #e7ecf1;
+  --muted-foreground: #52606d;
+  --accent: #e7ecf1;
+  --accent-foreground: #111820;
+  --destructive: #d62b22;
+  --border: #dce3ea;
+  --input: #dce3ea;
+  --ring: #0f6cbd;
   --radius: 0.625rem;
 
-  --go: #0b8440;
-  --stop: #d92d1c;
-  --sun: #ffb21a;
-  --sky-top: #8fd0ff;
-  --sky-bottom: #ffffff;
+  --go: #0b8743;
+  --go-deep: #076632;
+  --stop: #d62b22;
+  --stop-soft: #fdeceb;
+  --stop-ink: #b42318;
 }
 
 @layer base {
@@ -83,49 +83,87 @@
     word-break: keep-all;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
   }
 }
 
 /* 카카오맵이 React 바깥에서 그리는 말풍선 */
 .signal-bubble {
   position: relative;
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  margin-bottom: 9px;
-  padding: 5px 10px 6px;
-  border: 2px solid #fff;
-  border-radius: 12px;
-  background: var(--stop);
-  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 2px 8px 2px 2px;
+  border: 1.5px solid #c9d2dc;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--foreground);
   font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 800;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgb(18 64 44 / 0.35);
+  box-shadow: 0 2px 8px rgb(17 24 32 / 0.24);
+  transition: transform 120ms ease;
 }
-.signal-bubble strong {
-  min-width: 1.2em;
-  text-align: right;
-  font-size: 21px;
+.signal-bubble:active {
+  transform: scale(0.96);
+}
+.signal-bubble__no {
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: var(--stop);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.signal-bubble__sec {
+  font-size: 18px;
   font-weight: 900;
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
-.signal-bubble[data-state="go"] {
-  background: var(--go);
-  z-index: 1;
-}
+.signal-bubble::before,
 .signal-bubble::after {
   content: "";
   position: absolute;
-  bottom: -9px;
   left: 50%;
   translate: -50% 0;
-  border: 7px solid transparent;
-  border-top-color: #fff;
+  border-style: solid;
+  border-color: transparent;
   border-bottom: 0;
+  pointer-events: none;
+}
+.signal-bubble::before {
+  bottom: -7.5px;
+  border-width: 6px 6px 0;
+  border-top-color: #c9d2dc;
+}
+.signal-bubble::after {
+  bottom: -5.5px;
+  border-width: 5px 5px 0;
+  border-top-color: #ffffff;
+}
+.signal-bubble[data-state="go"] {
+  border: 2px solid #ffffff;
+  background: var(--go);
+  color: #ffffff;
+  z-index: 2;
+  box-shadow: 0 4px 12px rgb(11 135 67 / 0.42);
+}
+.signal-bubble[data-state="go"] .signal-bubble__no {
+  background: rgb(255 255 255 / 0.2);
+  color: #ffffff;
+}
+.signal-bubble[data-state="go"]::before {
+  bottom: -8px;
+  border-width: 6.5px 6.5px 0;
+  border-top-color: #ffffff;
+}
+.signal-bubble[data-state="go"]::after {
+  bottom: -5.5px;
+  border-width: 4.5px 4.5px 0;
+  border-top-color: var(--go);
 }
 .signal-bubble:focus-visible {
   outline: 3px solid var(--ring);

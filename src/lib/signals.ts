@@ -79,14 +79,6 @@ export function signalState(junction: Junction, no: number, total: number): Sign
     : { isGreen: false, remain: junction.cycle - elapsed, duration: junction.cycle - green }
 }
 
-export function junctionCenter(junction: Junction): [lat: number, lng: number] {
-  const n = junction.signals.length
-  return [
-    junction.signals.reduce((a, s) => a + s.position[0], 0) / n,
-    junction.signals.reduce((a, s) => a + s.position[1], 0) / n,
-  ]
-}
-
 export function formatClock(total: number) {
   return [total / 3600, (total % 3600) / 60, total % 60]
     .map((n) => String(Math.floor(n)).padStart(2, '0'))

@@ -2,17 +2,33 @@ import { Minus, Plus } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import type { Junction } from '@/lib/signals'
-import { junctionCenter, junctions, signalState } from '@/lib/signals'
+import { junctions, signalState } from '@/lib/signals'
 
 type Props = { selected: Junction; onSelect: (junction: Junction) => void; total: number }
 type Bubble = { junction: Junction; no: number; el: HTMLButtonElement; seconds: HTMLElement }
+
+// 말풍선이 좌표 위쪽(yAnchor: 1)에 그려지므로 경계 상자 중심에서 살짝 북쪽으로 보정
+function visualCenter(junction: Junction): [lat: number, lng: number] {
+  let minLat = Infinity
+  let maxLat = -Infinity
+  let minLng = Infinity
+  let maxLng = -Infinity
+  for (const { position } of junction.signals) {
+    const [lat, lng] = position
+    if (lat < minLat) minLat = lat
+    if (lat > maxLat) maxLat = lat
+    if (lng < minLng) minLng = lng
+    if (lng > maxLng) maxLng = lng
+  }
+  return [(minLat + maxLat) / 2 + 0.00005, (minLng + maxLng) / 2]
+}
 
 function paint({ junction, no, el, seconds }: Bubble, total: number) {
   const { isGreen, remain } = signalState(junction, no, total)
   el.dataset.state = isGreen ? 'go' : 'stop'
   el.setAttribute(
     'aria-label',
-    `${junction.name} ${no}번, ${isGreen ? '초록불' : '초록불까지'} ${remain}초`,
+    `${junction.name} ${no}번, ${isGreen ? '초록불 남은 시간' : '빨간불, 초록불까지'} ${remain}초`,
   )
   seconds.textContent = String(remain)
 }
@@ -35,8 +51,9 @@ export function SignalMap({ selected, onSelect, total }: Props) {
     const node = container.current
     if (!node || !mapsReady()) return
 
-    const center = () => new kakao.maps.LatLng(...junctionCenter(selectedRef.current))
-    const instance = new kakao.maps.Map(node, { center: center(), level: 1 })
+    const center = () => new kakao.maps.LatLng(...visualCenter(selectedRef.current))
+    const initialLevel = node.clientHeight > 0 && node.clientHeight < 200 ? 2 : 1
+    const instance = new kakao.maps.Map(node, { center: center(), level: initialLevel })
     instance.setMaxLevel(5)
     map.current = instance
 
@@ -47,8 +64,10 @@ export function SignalMap({ selected, onSelect, total }: Props) {
         el.type = 'button'
         el.className = 'signal-bubble'
         const label = document.createElement('span')
+        label.className = 'signal-bubble__no'
         label.textContent = `${signal.no}번`
         const seconds = document.createElement('strong')
+        seconds.className = 'signal-bubble__sec'
         el.append(label, seconds)
         el.addEventListener('click', () => onSelectRef.current(junction))
         overlays.push(
@@ -83,7 +102,7 @@ export function SignalMap({ selected, onSelect, total }: Props) {
   useEffect(() => {
     if (selectedRef.current === selected) return
     selectedRef.current = selected
-    map.current?.panTo(new kakao.maps.LatLng(...junctionCenter(selected)))
+    map.current?.panTo(new kakao.maps.LatLng(...visualCenter(selected)))
   }, [selected])
 
   useEffect(() => {
@@ -94,7 +113,7 @@ export function SignalMap({ selected, onSelect, total }: Props) {
 
   if (!mapsReady()) {
     return (
-      <div className="grid size-full place-items-center bg-muted p-6 text-center font-bold text-muted-foreground">
+      <div className="grid size-full place-items-center bg-muted p-6 text-center text-sm font-bold text-muted-foreground">
         지도를 불러오지 못했어요. 남은 시간은 그대로 볼 수 있어요.
       </div>
     )
@@ -103,11 +122,21 @@ export function SignalMap({ selected, onSelect, total }: Props) {
   return (
     <div className="relative size-full">
       <div ref={container} className="size-full" />
-      <div className="absolute right-3 bottom-3 z-10 flex flex-col overflow-hidden rounded-xl bg-white shadow-[0_2px_10px_rgb(18_64_44/0.25)]">
-        <Button variant="ghost" className="size-11 rounded-none" aria-label="지도 확대" onClick={() => zoom(-1)}>
+      <div className="absolute right-3 bottom-3 z-10 flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[0_2px_10px_rgb(17_24_32/0.14)]">
+        <Button
+          variant="ghost"
+          className="size-10 rounded-none text-foreground hover:bg-muted wide:size-11"
+          aria-label="지도 확대"
+          onClick={() => zoom(-1)}
+        >
           <Plus className="size-5" />
         </Button>
-        <Button variant="ghost" className="size-11 rounded-none border-t border-t-border" aria-label="지도 축소" onClick={() => zoom(1)}>
+        <Button
+          variant="ghost"
+          className="size-10 rounded-none border-t border-t-border text-foreground hover:bg-muted wide:size-11"
+          aria-label="지도 축소"
+          onClick={() => zoom(1)}
+        >
           <Minus className="size-5" />
         </Button>
       </div>
