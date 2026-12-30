@@ -153,6 +153,7 @@
         if (window.kakao && window.kakao.maps) {
             initMap();
         } else {
+            document.getElementById('map').style.paddingLeft = '310px'; // 지도 영역이 왼쪽으로 300px 밀려 있음
             document.getElementById('map').textContent = '지도를 불러오지 못했습니다. 잠시 후 새로고침 해주세요.';
         }
         clock();
