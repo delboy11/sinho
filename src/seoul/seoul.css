@@ -1,0 +1,56 @@
+@import "../index.css";
+
+/* 교차로 이름에 나오는 글자. 이 페이지에서만 받음 */
+@font-face {
+  font-family: "SUIT";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/suit-seoul.woff2") format("woff2");
+  unicode-range: U+AC00-D7A3;
+}
+
+/* 교차로 둘레 네 방향에 붙는 말풍선이라 꼬리가 필요 없음 */
+.signal-bubble--leg {
+  margin: 0;
+  cursor: default;
+}
+.signal-bubble--leg::before,
+.signal-bubble--leg::after,
+.signal-bubble--leg[data-state="go"]::before,
+.signal-bubble--leg[data-state="go"]::after {
+  display: none;
+}
+.signal-bubble[data-state="none"] .signal-bubble__no {
+  background: var(--muted-foreground);
+}
+
+.crossing-dot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.crossing-dot::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 2.5px solid #ffffff;
+  border-radius: 50%;
+  background: var(--foreground);
+  box-shadow: 0 1px 4px rgb(17 24 32 / 0.45);
+  box-sizing: content-box;
+}
+.crossing-dot[data-now="false"]::before {
+  background: #9aa7b4;
+}
+.crossing-dot:hover::before {
+  background: #0f6cbd;
+}
+.crossing-dot:focus-visible {
+  outline: 3px solid var(--ring);
+  border-radius: 50%;
+}

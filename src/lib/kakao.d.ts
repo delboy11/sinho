@@ -1,6 +1,12 @@
 declare namespace kakao.maps {
   class LatLng {
     constructor(lat: number, lng: number)
+    getLat(): number
+    getLng(): number
+  }
+  class LatLngBounds {
+    getSouthWest(): LatLng
+    getNorthEast(): LatLng
   }
   class Map {
     constructor(container: HTMLElement, options: { center: LatLng; level: number })
@@ -9,6 +15,7 @@ declare namespace kakao.maps {
     getLevel(): number
     setLevel(level: number, options?: { animate?: boolean }): void
     setMaxLevel(level: number): void
+    getBounds(): LatLngBounds
     relayout(): void
   }
   class CustomOverlay {
@@ -16,10 +23,15 @@ declare namespace kakao.maps {
       map: Map
       position: LatLng
       content: HTMLElement
+      xAnchor?: number
       yAnchor?: number
       clickable?: boolean
     })
     setMap(map: Map | null): void
+  }
+  namespace event {
+    function addListener(target: Map, type: string, handler: () => void): void
+    function removeListener(target: Map, type: string, handler: () => void): void
   }
 }
 

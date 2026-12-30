@@ -5,5 +5,6 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: { rollupOptions: { input: ['index.html', 'seoul/index.html'] } },
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
 })

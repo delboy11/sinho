@@ -1,6 +1,5 @@
-import { Minus, Plus } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { Button } from '@/components/ui/button'
+import { ZoomButtons } from '@/components/zoom-buttons'
 import type { Junction } from '@/lib/signals'
 import { junctions, signalState } from '@/lib/signals'
 
@@ -122,24 +121,7 @@ export function SignalMap({ selected, onSelect, total }: Props) {
   return (
     <div className="relative size-full">
       <div ref={container} className="size-full" />
-      <div className="absolute right-3 bottom-3 z-10 flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[0_2px_10px_rgb(17_24_32/0.14)]">
-        <Button
-          variant="ghost"
-          className="size-10 rounded-none text-foreground hover:bg-muted wide:size-11"
-          aria-label="지도 확대"
-          onClick={() => zoom(-1)}
-        >
-          <Plus className="size-5" />
-        </Button>
-        <Button
-          variant="ghost"
-          className="size-10 rounded-none border-t border-t-border text-foreground hover:bg-muted wide:size-11"
-          aria-label="지도 축소"
-          onClick={() => zoom(1)}
-        >
-          <Minus className="size-5" />
-        </Button>
-      </div>
+      <ZoomButtons onZoom={zoom} />
     </div>
   )
 }

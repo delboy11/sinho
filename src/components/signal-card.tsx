@@ -3,10 +3,24 @@ import type { Junction, Signal } from '@/lib/signals'
 import { signalState } from '@/lib/signals'
 import { cn } from '@/lib/utils'
 
-type Props = { junction: Junction; signal: Signal; total: number; className?: string }
+type CardProps = {
+  /** 검은 이름표에 들어갈 글자 */
+  label: string
+  side?: string
+  isGreen: boolean
+  /** 남은 초. 모르면 null */
+  remain: number | null
+  /** 0~1 */
+  progress: number
+  status: string
+  caption: string
+  /** 지금 색을 모르는 카드. 빨간불로 보이지 않게 회색으로 둠 */
+  unknown?: boolean
+  className?: string
+}
 
-export function SignalCard({ junction, signal, total, className }: Props) {
-  const { isGreen, remain, duration } = signalState(junction, signal.no, total)
+export function SignalCard(props: CardProps) {
+  const { label, side, isGreen, remain, progress, status, caption, unknown, className } = props
 
   return (
     <Card
@@ -27,39 +41,49 @@ export function SignalCard({ junction, signal, total, className }: Props) {
                 isGreen ? 'bg-white/20 text-white' : 'bg-foreground text-white',
               )}
             >
-              {signal.no}번
+              {label}
             </span>
-            <span
-              className={cn(
-                'text-[13px] leading-none font-bold',
-                isGreen ? 'text-white/90' : 'text-muted-foreground',
-              )}
-            >
-              {signal.side}
-            </span>
+            {side && (
+              <span
+                className={cn(
+                  'text-[13px] leading-none font-bold',
+                  isGreen ? 'text-white/90' : 'text-muted-foreground',
+                )}
+              >
+                {side}
+              </span>
+            )}
           </div>
           <span
             className={cn(
               'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] leading-none font-extrabold',
-              isGreen ? 'bg-white text-go' : 'bg-stop-soft text-stop-ink',
+              isGreen && 'bg-white text-go',
+              !isGreen && (unknown ? 'bg-muted text-muted-foreground' : 'bg-stop-soft text-stop-ink'),
             )}
           >
-            {isGreen ? '초록불' : '빨간불'}
+            {status}
           </span>
         </div>
 
         <p className="mt-1.5 flex items-baseline gap-0.5 tabular-nums wide:mt-2">
-          <span className="text-[3.375rem] leading-none font-black tracking-[-0.04em] wide:text-[3rem]">
-            {remain}
-          </span>
           <span
             className={cn(
-              'text-base font-extrabold wide:text-lg',
-              isGreen ? 'text-white/90' : 'text-muted-foreground',
+              'text-[3.375rem] leading-none font-black tracking-[-0.04em] wide:text-[3rem]',
+              unknown && 'text-muted-foreground/40',
             )}
           >
-            초
+            {remain ?? '–'}
           </span>
+          {remain !== null && (
+            <span
+              className={cn(
+                'text-base font-extrabold wide:text-lg',
+                isGreen ? 'text-white/90' : 'text-muted-foreground',
+              )}
+            >
+              초
+            </span>
+          )}
         </p>
 
         <p
@@ -68,7 +92,7 @@ export function SignalCard({ junction, signal, total, className }: Props) {
             isGreen ? 'text-white/90' : 'text-muted-foreground',
           )}
         >
-          {isGreen ? '남은 시간' : '초록불까지'}
+          {caption}
         </p>
       </div>
 
@@ -78,18 +102,36 @@ export function SignalCard({ junction, signal, total, className }: Props) {
             'h-full transition-[width] duration-1000 ease-linear motion-reduce:transition-none',
             isGreen ? 'bg-white/90' : 'bg-stop/75',
           )}
-          style={{ width: `${(remain / duration) * 100}%` }}
+          style={{ width: `${progress * 100}%` }}
         />
       </div>
     </Card>
   )
 }
 
+function JunctionCard({ junction, signal, total, className }: JunctionCardProps) {
+  const { isGreen, remain, duration } = signalState(junction, signal.no, total)
+  return (
+    <SignalCard
+      label={`${signal.no}번`}
+      side={signal.side}
+      isGreen={isGreen}
+      remain={remain}
+      progress={remain / duration}
+      status={isGreen ? '초록불' : '빨간불'}
+      caption={isGreen ? '남은 시간' : '초록불까지'}
+      className={className}
+    />
+  )
+}
+
+type JunctionCardProps = { junction: Junction; signal: Signal; total: number; className?: string }
+
 export function SignalGrid({ junction, total }: { junction: Junction; total: number }) {
   return (
     <div className="grid grid-cols-2 gap-2 wide:gap-2.5">
       {junction.layout.map((no, i) => (
-        <SignalCard
+        <JunctionCard
           key={no}
           junction={junction}
           signal={junction.signals[no - 1]}

@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "font": "node scripts/subset-font.mjs",
-    "test": "node test/signals.test.ts"
+    "test": "node test/signals.test.ts && node test/seoul.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
