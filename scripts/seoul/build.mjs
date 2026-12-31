@@ -13,6 +13,7 @@ function read(h, C) { const st = new Uint8Array(C); let same = 0, tot = 0, seen 
 function windows(st0, C) { const st = st0.slice(); for (let k = 0; k < 2 * C; k++) if (!st[k % C] && st[(k + C - 1) % C]) st[k % C] = st[(k + C - 1) % C]
   const g = (p) => st[(p + C) % C] >= 2, w = []; for (let p = 0; p < C; p++) if (g(p) && !g(p - 1)) { let a = 0, f = 0; while (a + f < C && g(p + a + f)) { if (st[(p + a + f) % C] === 3) f++; else a++ } w.push([p, a, f]) }
   return w.length && w.length <= 2 && w.every((x) => x[1] + x[2] >= 5) ? w : null }
+const alike = (p, q) => p.C === q.C && Object.keys(p.w).some((i) => q.w[i]) && Object.keys(p.w).every((i) => !q.w[i] || (p.w[i].length === q.w[i].length && p.w[i].every((x, j) => near(x[0], q.w[i][j][0], p.C, 2) && Math.abs(x[1] + x[2] - q.w[i][j][1] - q.w[i][j][2]) <= 2)))
 const table = (C, w) => { const st = new Uint8Array(C); for (const [p, a, f] of w) for (let i = 0; i < a + f; i++) st[(p + i) % C] = 1; return st }
 
 export const KINDS = ['wd', 'sat', 'sun', 'mon'], DAWN = 36
@@ -32,29 +33,34 @@ export function solve(days, dates) { // days: 날마다 {방향: {clash, runs}},
     const hit = plans.find((p) => p.C === best.C && Object.keys(best.w).every((i) => !p.w[i] || sameW(p.w[i], best.w[i], p.C)) && Object.keys(best.w).some((i) => p.w[i]))
     if (hit) { hit.n++; for (const i in best.w) hit.w[i] ??= best.w[i] } else plans.push({ C: best.C, w: best.w, n: 1 })
   }
-  plans = plans.filter((p) => p.n >= 2).sort((a, b) => b.n - a.n).slice(0, 14)
+  plans = plans.filter((p) => p.n >= 2).sort((a, b) => b.n - a.n).slice(0, 30)
   if (!plans.length) return null
   // 2) 칸마다 계획 맞추기. 결과: 계획 번호, -1 기록 부족·애매함, -2 어느 계획도 아님
   const label = () => { const tb = plans.map((p) => Object.fromEntries(Object.entries(p.w).map(([i, w]) => [i, table(p.C, w)])))
     return days.map((_, d) => { const out = new Int8Array(BINS).fill(-1)
-      for (let b = 0; b < BINS; b++) { const t0 = b * BIN, t1 = t0 + BIN, sc = plans.map((p, k) => { let n = 0, s = 0, g = 0; for (const i in tb[k]) { const x = sec[d][i]; if (!x) continue; const st = tb[k][i]; for (let t = t0; t < t1; t++) if (x[t]) { n++; const v = x[t] >= 2 ? 1 : 0; g += v; if (st[t % p.C] === v) s++ } } return { n, g, q: n ? s / n : 0 } })
+      for (let b = 0; b < BINS; b++) { const score = (t0, t1) => plans.map((p, k) => { let n = 0, s = 0, g = 0; for (const i in tb[k]) { const x = sec[d][i]; if (!x) continue; const st = tb[k][i]; for (let t = t0; t < t1; t++) if (x[t]) { n++; const v = x[t] >= 2 ? 1 : 0; g += v; if (st[t % p.C] === v) s++ } } return { n, g, q: n ? s / n : 0 } }), sc = score(b * BIN, b * BIN + BIN)
         let k = -1; sc.forEach((x, i) => { if (x.n && (k < 0 || x.q > sc[k].q)) k = i }); if (k < 0 || sc[k].n < 60 || sc[k].g < 6) continue
         if (sc[k].q < 0.955) { if (sc[k].n >= 90) out[b] = -2; continue }
-        if (sc.some((x, i) => i !== k && x.n && x.q > sc[k].q - 0.03)) continue
+        const rivals = (z, k) => z.some((x, i) => i !== k && x.n && x.q > z[k].q - 0.03 && !alike(plans[i], plans[k]))
+        if (rivals(sc, k)) { // 10분만으로는 헷갈리면 앞뒤 10분까지 같이 봄
+          const wide = score(Math.max(0, b - 1) * BIN, Math.min(BINS, b + 2) * BIN); let m = -1; wide.forEach((x, i) => { if (x.n && (m < 0 || x.q > wide[m].q)) m = i })
+          if (wide[m].q < 0.97 || sc[m].q < 0.955 || rivals(wide, m)) continue
+          k = m
+        }
         out[b] = k }
       return out }) }
   let lab = label()
   // 맞춘 칸을 전부 모아 초록 위치를 다시 다듬고, 두 날 이상에서 나온 계획만 남김
-  plans = plans.map((p, k) => { const w = {}; let nd = 0; for (let d = 0; d < days.length; d++) { let c = 0; for (const v of lab[d]) if (v === k) c++; if (c) nd++ } if (nd < 2) return null
+  plans = plans.map((p, k) => { const w = {}; let nd = 0, most = 0; for (let d = 0; d < days.length; d++) { let c = 0; for (const v of lab[d]) if (v === k) c++; if (c) nd++; most = Math.max(most, c) } if (nd < 2 && most < 3) return null
     for (const i in p.w) { const h = new Uint32Array(p.C * 4); for (let d = 0; d < days.length; d++) if (sec[d][i]) for (let b = 0; b < BINS; b++) if (lab[d][b] === k) foldInto(h, sec[d][i], b * BIN, b * BIN + BIN, p.C); const r = read(h, p.C), v = windows(r.st, p.C); if (v && r.q >= 0.975 && r.seen >= 0.95) w[i] = v }
     return Object.keys(w).length ? { ...p, w } : null }).filter(Boolean)
   if (!plans.length) return null
   lab = label()
-  // 3) 요일 종류별 시간표: 본 날이 모두 같은 계획일 때만 씀. 30분 이하 빈칸은 앞뒤가 같으면 이음
+  // 3) 요일 종류별 시간표: 본 날이 모두 같은 계획일 때만 씀. 1시간 이하 빈칸은 앞뒤가 같으면 이음
   const res = KINDS.map(() => ({}))
   for (let kind = 0; kind < 4; kind++) { const fin = new Int8Array(BINS).fill(-1), bad = new Uint8Array(BINS)
-    for (let b = 0; b < BINS; b++) { const v = days.flatMap((_, d) => (kindOf(dates[d], b) === kind ? [lab[d][b]] : [])), ks = [...new Set(v.filter((x) => x >= 0))]; if (v.includes(-2) || ks.length > 1) bad[b] = 1; else if (ks.length) fin[b] = ks[0] }
-    const seen = fin.slice(), side = (b, step) => { for (let q = b + step, i = 0; i < 3 && q >= 0 && q < BINS && !bad[q]; i++, q += step) if (seen[q] >= 0) return seen[q]; return -1 }
+    for (let b = 0; b < BINS; b++) { const v = days.flatMap((_, d) => (kindOf(dates[d], b) === kind ? [lab[d][b]] : [])), ks = [...new Set(v.filter((x) => x >= 0))]; if (v.includes(-2) || ks.some((x) => x !== ks[0] && !alike(plans[x], plans[ks[0]]))) bad[b] = 1; else if (ks.length) fin[b] = ks[0] }
+    const seen = fin.slice(), side = (b, step) => { for (let q = b + step, i = 0; i < 6 && q >= 0 && q < BINS && !bad[q]; i++, q += step) if (seen[q] >= 0) return seen[q]; return -1 }
     for (let b = 0; b < BINS; b++) if (seen[b] < 0 && !bad[b]) { const l = side(b, -1); if (l >= 0 && l === side(b, 1)) fin[b] = l }
     for (let b = 0; b < BINS; ) { const k = fin[b]; let e = b + 1; while (e < BINS && fin[e] === k) e++
       if (k >= 0 && e - b >= 2) for (const i in plans[k].w) { const C = plans[k].C, st = table(C, plans[k].w[i]); let ok = true, any = false // 횡단보도마다 따로 한 번 더 맞춰 봄

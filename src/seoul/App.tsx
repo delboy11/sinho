@@ -6,7 +6,7 @@ import { formatClock, secondsOfDayKST } from '@/lib/signals'
 import { CrossingMap } from './crossing-map'
 import { SearchBar } from './search'
 import type { Intersection, Leg } from './timetable'
-import { dayInfoKST, distance, LEG_NAMES, legsOf, legState, nextStart } from './timetable'
+import { dayInfoKST, distance, hasSignalNow, LEG_NAMES, legsOf, legState, nextStart } from './timetable'
 import dataUrl from './timetable.json?url'
 
 const FIRST = '2589' // 숭실대정문
@@ -35,11 +35,17 @@ function LegCard({ item, leg, now, className }: { item: Intersection; leg: Leg; 
 
 function Crossings({ item, now }: { item: Intersection; now: number }) {
   const legs = legsOf(item)
+  const holiday = dayInfoKST(now).holiday
   return (
     <section>
       <h2 className="mb-2 text-[1.0625rem] font-extrabold tracking-[-0.02em] wide:mb-2.5">{item.name}</h2>
-      {dayInfoKST(now).holiday && (
+      {holiday && (
         <p className="mb-2 text-[13px] font-bold text-stop-ink">공휴일은 신호 시간이 달라서 보여드리지 않아요.</p>
+      )}
+      {!holiday && !hasSignalNow(item, now) && (
+        <p className="mb-2 text-[13px] leading-snug font-medium text-muted-foreground">
+          지금은 신호 간격이 들쭉날쭉하거나 기록이 적어서 계산할 수 없는 시간대예요.
+        </p>
       )}
       <div className="grid grid-cols-2 gap-2 wide:gap-2.5">
         {legs.map((leg, i) => (
